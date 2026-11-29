@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "package": "swift-ai-amazon-bedrock",
-  "version": "1.3.0",
-  "releaseID": "weekly-upstream-20261122",
+  "version": "1.4.0",
+  "releaseID": "weekly-upstream-20261129",
   "source": {
-    "commit": "73e28c7d4106338c3030bc36700c5922aeb2ebd9",
-    "baseCommit": "73e28c7d4106338c3030bc36700c5922aeb2ebd9",
+    "commit": "7f1e3b6e828e63edba852168f3fbc7c2152de2ef",
+    "baseCommit": "7f1e3b6e828e63edba852168f3fbc7c2152de2ef",
     "workingTree": false,
-    "inputsSHA256": "5b64cfae284ecf9a081f1c08d5b5dff83915b3c57b62669a3408e51a52961cb5"
+    "inputsSHA256": "7b87daacc31cbe46864627971576e9bbc663756ee41617776d89e8f269e36151"
   },
   "dependencies": [
     {
@@ -16,7 +16,7 @@
     },
     {
       "package": "swift-ai-anthropic",
-      "from": "1.4.0"
+      "from": "1.6.0"
     },
     {
       "package": "swift-ai-openai",
@@ -29,22 +29,22 @@
   ],
   "changes": [
     {
-      "id": "weekly-upstream-20261122",
-      "notes": "Align the provider request identity with @ai-sdk/amazon-bedrock 5.0.146 after comparing source, declarations and matching-release tests against 5.0.142. Offline validation passed: node Scripts/test-packages.mjs (56 packages, 3672 owning tests and 1760 compatibility tests), generation, tooling, isolation, and version selection. See Docs/Archive/WeeklyUpstreamAudit20261122.md for retained gaps. Paid provider calls were skipped.",
-      "compatibility": "Source-compatible request-header update. Requires SwiftAIOpenAICompatible 1.4.0 for the public image model conformance introduced in Core 1.6.0."
+      "id": "weekly-upstream-20261129",
+      "notes": "Keep later system messages on supported Anthropic Invoke models while retaining existing Converse reasoning and Mantle endpoint behavior. Reviewed npm @ai-sdk/amazon-bedrock 5.0.146 to 5.0.150. Offline validation passed with 56 owning packages, 3839 reported owning tests, 1761 compatibility tests and 55 tooling tests. The source audit records matching-release changes and retained coverage gaps. Paid provider calls were skipped.",
+      "compatibility": "Converse and Mantle keep existing routing and public selectors. Invoke exposes the new shared option. The dependency minimum guarantees that the option is available in standalone installations."
     }
   ],
   "canonicalDirectory": "Packages/swift-ai-amazon-bedrock",
   "upstream": [
     {
       "name": "@ai-sdk/amazon-bedrock",
-      "reviewedVersion": "5.0.146",
+      "reviewedVersion": "5.0.150",
       "ledgerKind": "provider",
-      "evidence": "`AIProviders.amazonBedrock`, `AIProviders.amazonBedrockAnthropic`, `AIProviders.bedrockMantle`, `AmazonBedrockModels.swift`, `AmazonBedrockTests.swift`, `AnthropicBedrockUpstream202609Tests.swift`; 2026-11-01 delta: Docs/Archive/WeeklyUpstreamAudit20261101.json; 2026-11-08 delta: Docs/Archive/WeeklyUpstreamAudit20261108.json; 2026-11-14 delta: Docs/Archive/WeeklyUpstreamAudit20261114.json; 2026-11-15 delta: Docs/Archive/WeeklyUpstreamAudit20261115.json; 2026-11-22 delta: Docs/Archive/WeeklyUpstreamAudit20261122.json",
+      "evidence": "`AIProviders.amazonBedrock`, `AIProviders.amazonBedrockAnthropic`, `AIProviders.bedrockMantle`, `AmazonBedrockModels.swift`, `AmazonBedrockTests.swift`, `AnthropicBedrockUpstream202609Tests.swift`; 2026-11-29 delta: Docs/Archive/WeeklyUpstreamAudit20261129.json",
       "reviewStatus": "imported-reviewed-with-gaps",
-      "archiveIntegrity": "sha512-QsRDnKVdvF/OZdR0gPzlvnZiP5TWE9vsKJpdI8kXIUe+XICAYyQ5HRDWNBDCPtMfCVm/Ls7HSnmmdP1vDruuzA==",
-      "sourceRef": "npm:@ai-sdk/amazon-bedrock@5.0.146",
-      "testRef": "3dad57f204c7332178d28c3467c7311875b66a3e",
+      "archiveIntegrity": "sha512-ZtF8BnFjAcy/tWklXIidoUTpn7d3clYSlfZmM5dcLUGfyfRuoAE0SaYQmcPFSS37Tm8wodpxkzMfSCBuFLVdoQ==",
+      "sourceRef": "npm:@ai-sdk/amazon-bedrock@5.0.150",
+      "testRef": "71aa4dd03a840c9a98bc7426402a96fb9fe147c2",
       "testRefRelationship": "matching-release",
       "contractFamilies": [
         "EmbeddingModelV4",
@@ -53,7 +53,7 @@
         "ProviderV4",
         "RerankingModelV4"
       ],
-      "contractReview": "2026-11-22: reviewed the published source and declarations and the matching-release test diffs. Native evidence and explicitly retained coverage gaps are in Docs/Archive/WeeklyUpstreamAudit20261122.json."
+      "contractReview": "2026-11-29 examined published source, wire and declaration changes against the exact release test files. See Docs/Archive/WeeklyUpstreamAudit20261129.json for translated cases, unchanged coverage and limits."
     }
   ],
   "note": "Independent port. Imported test refs and contract review gaps retain their original status; export is not new upstream parity proof.",
@@ -104,7 +104,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-amazon-bedrock/Sources/SwiftAIAmazonBedrock/AmazonBedrockProvider.swift",
-      "sha256": "d7e7e86e797c08b7529af2e91e82a62ac3928320d628017c7ac26af585b7f203"
+      "sha256": "1f497bd4291eeab07ed85229670ba607c9348bae4c60737b7f1d5f0867ff77f1"
     },
     {
       "canonicalPath": "Packages/swift-ai-amazon-bedrock/Sources/SwiftAIAmazonBedrock/AmazonBedrockRerankingModel.swift",
@@ -136,7 +136,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-amazon-bedrock/Tests/SwiftAIAmazonBedrockTests/AmazonBedrockTests.swift",
-      "sha256": "f6c5539ae93a443a3a2bc0cb029ccc8fa4670783856132f741e2d92aa394e6e1"
+      "sha256": "6b6c42c2506213c009af3d14f1540f4ca43b993568ab846bfbd8ee6fba5516c8"
     },
     {
       "canonicalPath": "Packages/swift-ai-amazon-bedrock/Tests/SwiftAIAmazonBedrockTests/AmazonBedrockUpstream5068Tests.swift",

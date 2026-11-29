@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0
+## 1.4.0
 
-- Align the provider request identity with @ai-sdk/amazon-bedrock 5.0.146 after comparing source, declarations and matching-release tests against 5.0.142. Offline validation passed: node Scripts/test-packages.mjs (56 packages, 3672 owning tests and 1760 compatibility tests), generation, tooling, isolation, and version selection. See Docs/Archive/WeeklyUpstreamAudit20261122.md for retained gaps. Paid provider calls were skipped.
-  Compatibility: Source-compatible request-header update. Requires SwiftAIOpenAICompatible 1.4.0 for the public image model conformance introduced in Core 1.6.0.
+- Keep later system messages on supported Anthropic Invoke models while retaining existing Converse reasoning and Mantle endpoint behavior. Reviewed npm @ai-sdk/amazon-bedrock 5.0.146 to 5.0.150. Offline validation passed with 56 owning packages, 3839 reported owning tests, 1761 compatibility tests and 55 tooling tests. The source audit records matching-release changes and retained coverage gaps. Paid provider calls were skipped.
+  Compatibility: Converse and Mantle keep existing routing and public selectors. Invoke exposes the new shared option. The dependency minimum guarantees that the option is available in standalone installations.

@@ -42,7 +42,7 @@ import Testing
     #expect(request.headers["authorization"]?.contains("Credential=AKIDEXAMPLE/20240315/us-east-1/bedrock/aws4_request") == true)
     #expect(request.headers["authorization"]?.contains("SignedHeaders=") == true)
     #expect(request.headers["custom-header"] == "value")
-    #expect(request.headers["user-agent"] == "ai-sdk-amazon-bedrock/5.0.146")
+    #expect(request.headers["user-agent"] == "ai-sdk-amazon-bedrock/5.0.150")
     let body = try decodeJSONBody(try #require(request.body))
     #expect(body["system"]?[0]?["text"]?.stringValue == "Brief.")
     #expect(body["messages"]?[0]?["content"]?[0]?["text"]?.stringValue == "Hi")
@@ -110,10 +110,36 @@ import Testing
     let converseRequest = try #require(await converseTransport.requests().first)
     let anthropicRequest = try #require(await anthropicTransport.requests().first)
     let mantleRequest = try #require(await mantleTransport.requests().first)
-    #expect(converseRequest.headers["user-agent"] == "CustomApp/1.0 ai-sdk-amazon-bedrock/5.0.146")
-    #expect(anthropicRequest.headers["user-agent"] == "CustomApp/1.0 ai-sdk-amazon-bedrock/5.0.146")
-    #expect(mantleRequest.headers["user-agent"] == "CustomApp/1.0 ai-sdk-amazon-bedrock/5.0.146")
+    #expect(converseRequest.headers["user-agent"] == "CustomApp/1.0 ai-sdk-amazon-bedrock/5.0.150")
+    #expect(anthropicRequest.headers["user-agent"] == "CustomApp/1.0 ai-sdk-amazon-bedrock/5.0.150")
+    #expect(mantleRequest.headers["user-agent"] == "CustomApp/1.0 ai-sdk-amazon-bedrock/5.0.150")
 }
+
+@Test func amazonBedrockAnthropicInvokeKeepsRequestedMidConversationSystemMessages() async throws {
+    let transport = RecordingTransport(response: jsonResponse("""
+    {"content":[{"type":"text","text":"ok"}],"stop_reason":"end_turn","usage":{"input_tokens":1,"output_tokens":1}}
+    """))
+    let provider = try AmazonBedrockAnthropicProvider(settings: .init(
+        region: "us-east-1", apiKey: "bedrock-key", transport: transport
+    ))
+    let model = try provider.messages("anthropic.claude-sonnet-4-6-v1")
+    _ = try await model.generate(.init(
+        messages: [.user("Hello"), .system("Be concise.")],
+        providerOptions: ["anthropic": ["midConversationSystemMessages": true]]
+    ))
+
+    let request = try #require(await transport.requests().first)
+    let body = try decodeJSONBody(#require(request.body))
+    #expect(request.url.path.hasSuffix("/invoke"))
+    #expect(body["system"] == nil)
+    #expect(body["midConversationSystemMessages"] == nil)
+    #expect(body["messages"] == [
+        ["role": "user", "content": [["type": "text", "text": "Hello"]]],
+        ["role": "system", "content": [["type": "text", "text": "Be concise."]]]
+    ])
+    #expect(body["anthropic_beta"]?.arrayValue?.contains("mid-conversation-system-2026-04-07") == true)
+}
+
 @Test func amazonBedrockCredentialProviderSignsAllProviderSurfaces() async throws {
     let fixedDate = DateComponents(
         calendar: Calendar(identifier: .gregorian),
