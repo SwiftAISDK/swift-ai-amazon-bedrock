@@ -772,7 +772,7 @@ func bedrockApplyReasoningConfig(
     if let maxReasoningEffort {
         if isAnthropicModel {
             mergeField("output_config", ["effort": .string(maxReasoningEffort)])
-        } else if isOpenAIModel {
+        } else if isOpenAIModel || bedrockIsErgoModel(modelID) {
             if isOpenAIGptOssModel {
                 setField("reasoning_effort", .string(maxReasoningEffort))
             } else {
@@ -927,6 +927,11 @@ func bedrockApplyTopLevelReasoning(
         }
     } else if reasoning == "none", isNovaReasoningModel {
         // Omit Nova 2 reasoning settings to disable reasoning.
+    } else if bedrockIsErgoModel(modelID) {
+        if reasoningConfig["maxReasoningEffort"] == nil,
+           let effort = mapReasoningToProviderEffort(reasoning: reasoning, effortMap: ["low": "low", "medium": "medium", "high": "high", "xhigh": "xhigh", "max": "max"], warnings: &warnings) {
+            reasoningConfig["maxReasoningEffort"] = .string(effort)
+        }
     } else if isOpenAIModel || isNovaReasoningModel || explicit != nil {
         if isNovaReasoningModel, reasoningConfig["type"] == nil { reasoningConfig["type"] = "enabled" }
         if reasoningConfig["maxReasoningEffort"] == nil,
@@ -950,6 +955,8 @@ func bedrockApplyTopLevelReasoning(
     }
     if !reasoningConfig.isEmpty { providerOptions["reasoningConfig"] = .object(reasoningConfig) }
 }
+
+func bedrockIsErgoModel(_ modelID: String) -> Bool { modelID.contains("amazon.ergo-1.0") }
 
 func bedrockIsAnthropicModel(
     modelID: String,

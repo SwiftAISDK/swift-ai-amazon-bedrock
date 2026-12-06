@@ -321,10 +321,10 @@ public final class AmazonBedrockLanguageModel: LanguageModel, @unchecked Sendabl
             warnings: &warnings,
             nativeStructuredOutputSchema: useNativeStructuredOutput ? responseJSONSchema : nil
         )
-        if isOpenAIModel {
+        if isOpenAIModel || bedrockIsErgoModel(modelID) {
             let unsupportedFeatures = isOpenAIGptOssModel ? ["stopSequences"] : ["temperature", "topP", "stopSequences"]
             for feature in unsupportedFeatures where inferenceConfig.removeValue(forKey: feature) != nil {
-                warnings.append(AIWarning(type: "unsupported", feature: feature, message: "\(feature) is not supported by this OpenAI model on the Converse API"))
+                warnings.append(AIWarning(type: "unsupported", feature: feature, message: "\(feature) is not supported by this model on the Converse API"))
             }
         }
 

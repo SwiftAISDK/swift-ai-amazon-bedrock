@@ -8,7 +8,7 @@ import SwiftAITransport
 import SwiftAIProviderUtilities
 
 
-private let amazonBedrockUserAgent = "ai-sdk-amazon-bedrock/5.0.150"
+private let amazonBedrockUserAgent = "ai-sdk-amazon-bedrock/5.0.155"
 
 public struct AmazonBedrockCredentials: Sendable {
     public var accessKeyID: String
