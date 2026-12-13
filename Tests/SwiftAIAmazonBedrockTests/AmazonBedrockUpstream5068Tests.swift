@@ -119,6 +119,15 @@ private func bedrockUpstreamProvider(
     #expect(body["additionalModelRequestFields"]?["tool_choice"]?["disable_parallel_tool_use"]?.boolValue == true)
 }
 
+// Matching-release amazon-bedrock-api-types.test.ts.
+@Test(arguments: [nil, "5m", "1h"] as [String?])
+func amazonBedrockPreservesPublishedCachePointTTLs(_ ttl: String?) {
+    var cachePoint: [String: JSONValue] = ["type": "default"]
+    if let ttl { cachePoint["ttl"] = .string(ttl) }
+    let content = bedrockCachePoint(from: ["amazonBedrock": ["cachePoint": .object(cachePoint)]])
+    #expect(content == ["cachePoint": .object(cachePoint)])
+}
+
 @Test func amazonBedrockDropsAssistantTurnsThatOnlyRetainCachePoints() async throws {
     let transport = RecordingTransport(response: jsonResponse("""
     {"output":{"message":{"content":[{"text":"ok"}]}},"stopReason":"end_turn"}

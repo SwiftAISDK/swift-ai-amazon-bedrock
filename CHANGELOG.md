@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.0
+## 1.5.1
 
-- Map Amazon Ergo Converse reasoning and sampling settings for US, global and ARN inference profiles. Upstream evidence reviewed against @ai-sdk/amazon-bedrock 5.0.155.
-  Compatibility: Additive Swift interfaces and model capabilities with a compatible dependency range.
+- Refresh the @ai-sdk/amazon-bedrock request identity to 5.0.161.
+  Compatibility: The version in the provider User-Agent changes. The request body and public API are unchanged.
