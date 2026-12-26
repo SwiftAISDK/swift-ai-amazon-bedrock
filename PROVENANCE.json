@@ -1,50 +1,50 @@
 {
   "schemaVersion": 1,
   "package": "swift-ai-amazon-bedrock",
-  "version": "1.5.1",
-  "releaseID": "weekly-upstream-20261213",
+  "version": "1.6.0",
+  "releaseID": "weekly-upstream-20261226",
   "source": {
-    "commit": "3952c6803df060bf4bbf729b0908717f1228a11b",
-    "baseCommit": "3952c6803df060bf4bbf729b0908717f1228a11b",
+    "commit": "de4bb67254b318779294899983b4e5a98763f260",
+    "baseCommit": "de4bb67254b318779294899983b4e5a98763f260",
     "workingTree": false,
-    "inputsSHA256": "f7b6b85f01b82b790b836c46ecfdfcb546ac740f0ac3cef007baba4143dfd606"
+    "inputsSHA256": "424cac97e85355c293be45c1bcdd3ef6a08b370de9a384694957c29e7a03ae53"
   },
   "dependencies": [
     {
       "package": "swift-ai-core",
-      "from": "1.6.0"
+      "from": "2.0.0"
     },
     {
       "package": "swift-ai-anthropic",
-      "from": "1.6.0"
+      "from": "1.9.0"
     },
     {
       "package": "swift-ai-openai",
-      "from": "1.2.0"
+      "from": "1.9.0"
     },
     {
       "package": "swift-ai-openai-compatible",
-      "from": "1.4.0"
+      "from": "1.5.0"
     }
   ],
   "changes": [
     {
-      "id": "weekly-upstream-20261213",
-      "notes": "Refresh the @ai-sdk/amazon-bedrock request identity to 5.0.161.",
-      "compatibility": "The version in the provider User-Agent changes. The request body and public API are unchanged."
+      "id": "weekly-upstream-20261226",
+      "notes": "Support Claude 5.6 thinking and strict calls in Converse and preserve cited text documents.",
+      "compatibility": "Retain the existing Swift model interfaces. Requires SwiftAI core 2.0.0."
     }
   ],
   "canonicalDirectory": "Packages/swift-ai-amazon-bedrock",
   "upstream": [
     {
       "name": "@ai-sdk/amazon-bedrock",
-      "reviewedVersion": "5.0.161",
+      "reviewedVersion": "5.0.172",
       "ledgerKind": "provider",
-      "evidence": "`AIProviders.amazonBedrock`, `AIProviders.amazonBedrockAnthropic`, `AIProviders.bedrockMantle`, `AmazonBedrockModels.swift`, `AmazonBedrockTests.swift`, `AnthropicBedrockUpstream202609Tests.swift`; 2026-12-13 delta: Docs/Archive/WeeklyUpstreamAudit20261213.json",
+      "evidence": "Packages/swift-ai-amazon-bedrock/Porting/map.json and the package test suite. Matching-release comparison for 5.0.161 to 5.0.172.",
       "reviewStatus": "imported-reviewed-with-gaps",
-      "archiveIntegrity": "sha512-aRiZan4DxIxbUGYBFgD5T7/qJvgIeLHAMZTZTkUGct5+1mxC+cWSKYDLqiGLg4fIZWgOAL0EHzZeyU2b90jsDQ==",
-      "sourceRef": "npm:@ai-sdk/amazon-bedrock@5.0.161",
-      "testRef": "2c6308e770ace7cbce9d83e953e123571b5119ba",
+      "archiveIntegrity": "sha512-WkARY3m82J61pmM8X6tb1k9Cu74dnSzp0G9GWjMRi/4Zemz0jUV5RV6aCPxolp5StHw0rZLi6svvu5UdT2a96g==",
+      "sourceRef": "npm:@ai-sdk/amazon-bedrock@5.0.172",
+      "testRef": "a57710c493348f2f5f67140938910ea2d23fbfee",
       "testRefRelationship": "matching-release",
       "contractFamilies": [
         "EmbeddingModelV4",
@@ -53,7 +53,7 @@
         "ProviderV4",
         "RerankingModelV4"
       ],
-      "contractReview": "Converse tool and schema assertions were removed. The fallback error text and stream events are equivalent. Refresh the @ai-sdk/amazon-bedrock request identity to 5.0.161."
+      "contractReview": "Converse supports Claude Opus and Sonnet 5.6 adaptive thinking, prefix recovery, strict schemas and final stop gating. Preserve both tool results before attachments, warn for omitted custom parts and use UTF-8 text for cited plain documents."
     }
   ],
   "note": "Independent port. Imported test refs and contract review gaps retain their original status; export is not new upstream parity proof.",
@@ -96,7 +96,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-amazon-bedrock/Sources/SwiftAIAmazonBedrock/AmazonBedrockLanguageModel.swift",
-      "sha256": "2cd62f649ea1947f6a3f8c5599da13cd4f4a483a22a1c83ea6a483ec59cb4d84"
+      "sha256": "1fd3be71c89c455f04ac2afa1f00404bad9cb2ad5e79d5cce543b7155bc183a8"
     },
     {
       "canonicalPath": "Packages/swift-ai-amazon-bedrock/Sources/SwiftAIAmazonBedrock/AmazonBedrockModels.swift",
@@ -104,7 +104,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-amazon-bedrock/Sources/SwiftAIAmazonBedrock/AmazonBedrockProvider.swift",
-      "sha256": "9543d4096f74ef2fbabf288f1b2532d4c70a91dec69b2f8e51de9663d65ed6ea"
+      "sha256": "ad2342458684121accbce9f9b0621a58d7dc5ce79b944c1c812e61cf2354edce"
     },
     {
       "canonicalPath": "Packages/swift-ai-amazon-bedrock/Sources/SwiftAIAmazonBedrock/AmazonBedrockRerankingModel.swift",
@@ -112,7 +112,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-amazon-bedrock/Sources/SwiftAIAmazonBedrock/AmazonBedrockShared.swift",
-      "sha256": "0d88182eb36407188b6532a9285e10760bf269c2174ac79217f5da53709fbded"
+      "sha256": "77b8a567f873f435674674b4458a653a6c62ac8762145477ea22a3ea9287dae2"
     },
     {
       "canonicalPath": "Packages/swift-ai-amazon-bedrock/Sources/SwiftAIAmazonBedrock/AnthropicBedrockAdapter.swift",
@@ -120,7 +120,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-amazon-bedrock/Sources/SwiftAIAmazonBedrock/BedrockStreamParsing.swift",
-      "sha256": "416aaa3b3d6d5dd5c0ab5f8fa5b5956dbd8651889af2dc43c3aee53c31e5225b"
+      "sha256": "435a5bd6587f24ec7433e95f54e2083dc5866f7451aead22e29be1d117cb6daa"
     },
     {
       "canonicalPath": "Packages/swift-ai-amazon-bedrock/Tests/SwiftAIAmazonBedrockTests/AmazonBedrockEventStreamParserTests.swift",
@@ -136,7 +136,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-amazon-bedrock/Tests/SwiftAIAmazonBedrockTests/AmazonBedrockTests.swift",
-      "sha256": "936f7052b32c2cfce38af667e2b6b4daad2db5caf72793b972c068fd633e1da7"
+      "sha256": "04e294a4a87a2993744e8f26ad36b5ce3737bc947f3c9eb6c8910894443626e1"
     },
     {
       "canonicalPath": "Packages/swift-ai-amazon-bedrock/Tests/SwiftAIAmazonBedrockTests/AmazonBedrockUpstream5068Tests.swift",
@@ -164,7 +164,7 @@
     },
     {
       "canonicalPath": "Packages/swift-ai-amazon-bedrock/Tests/SwiftAIAmazonBedrockTests/Weekly20261114FableTests.swift",
-      "sha256": "fb6dae917585fb85176b81c1a081a1e59d695b8e75b62bd3f294589a865b3e56"
+      "sha256": "81a8404129076c7feb350cdd0e91f4f39d7dd3894b47f96b637d6f12b369dbdc"
     },
     {
       "canonicalPath": "Packages/swift-ai-amazon-bedrock/Tests/SwiftAIAmazonBedrockTests/Weekly20261115ThinkingBindingTests.swift",

@@ -30,6 +30,8 @@ struct BedrockStreamState {
     var modelID: String
     var jsonObjectTextExtractor: BedrockJSONObjectTextExtractor?
     var isJsonResponseFromTool = false
+    var deferToolCalls = false
+    private var pendingCalls: [AIToolCall] = []
     private var contentBlocks: [Int: ContentBlock] = [:]
     private var latestProviderMetadata: [String: JSONValue]?
     private var stopSequence: JSONValue = .null
@@ -53,6 +55,10 @@ struct BedrockStreamState {
                 isJsonResponseFromTool: isJsonResponseFromTool
             )
             let stop = messageStop["additionalModelResponseFields"]?["delta"]?["stop_sequence"]
+            if latestFinishReason == "tool-calls" {
+                parts += pendingCalls.map(LanguageStreamPart.toolCall)
+            }
+            pendingCalls.removeAll()
             stopSequence = stop?.stringValue.map(JSONValue.string) ?? .null
         }
 
@@ -113,12 +119,17 @@ struct BedrockStreamState {
                     parts.append(.textEnd(id: id))
                 } else {
                     parts.append(.toolInputEnd(id: toolCall.id))
-                    parts.append(.toolCall(AIToolCall(
+                    let call = AIToolCall(
                         id: toolCall.id,
                         name: toolCall.name,
                         arguments: toolCall.arguments.isEmpty ? "{}" : toolCall.arguments,
                         rawValue: toolCall.rawValue
-                    )))
+                    )
+                    if deferToolCalls {
+                        pendingCalls.append(call)
+                    } else {
+                        parts.append(.toolCall(call))
+                    }
                 }
             }
         }
@@ -374,6 +385,7 @@ func streamFromBedrockResponse(
     jsonResponseToolName: String? = nil,
     modelID: String = "",
     extractJSONObjectText: Bool = false,
+    deferToolCalls: Bool = false,
     emit: @Sendable (LanguageStreamPart) -> Void
 ) async throws {
     guard (200..<300).contains(response.statusCode) else {
@@ -397,6 +409,7 @@ func streamFromBedrockResponse(
         modelID: modelID,
         jsonObjectTextExtractor: extractJSONObjectText ? BedrockJSONObjectTextExtractor() : nil
     )
+    state.deferToolCalls = deferToolCalls
     var parser = BedrockRawStreamParser(
         providerID: providerID,
         contentType: response.headerValue("content-type")

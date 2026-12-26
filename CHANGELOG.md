@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.1
+## 1.6.0
 
-- Refresh the @ai-sdk/amazon-bedrock request identity to 5.0.161.
-  Compatibility: The version in the provider User-Agent changes. The request body and public API are unchanged.
+- Support Claude 5.6 thinking and strict calls in Converse and preserve cited text documents.
+  Compatibility: Retain the existing Swift model interfaces. Requires SwiftAI core 2.0.0.

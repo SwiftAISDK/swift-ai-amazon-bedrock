@@ -451,9 +451,11 @@ func bedrockPrepareTools(
                 message: "Tool '\(name)' has strict: true, but Amazon Bedrock requires every object in a strict tool schema to set additionalProperties: false. The strict property will be ignored."
             ))
         }
+        let input = bedrockToolInputSchema(schema)
+        let sanitize = bedrockEnforcesStrictSchemas(modelID) && supportsStrictForTool && strict == true
         var toolSpec: [String: JSONValue] = [
             "name": .string(name),
-            "inputSchema": .object(["json": bedrockToolInputSchema(schema)])
+            "inputSchema": .object(["json": sanitize ? anthropicSanitizeJSONSchema(input) : input])
         ]
         // Upstream omits only descriptions that trim to an empty string.
         if let description = schema["description"]?.stringValue,
@@ -616,6 +618,10 @@ func bedrockStrictToolSchemaCompatible(_ schema: JSONValue) -> Bool {
     return true
 }
 
+func bedrockEnforcesStrictSchemas(_ modelID: String) -> Bool {
+    modelID.contains("claude-opus-5-6") || modelID.contains("claude-sonnet-5-6")
+}
+
 func bedrockSupportsStrictToolSpec(modelID: String) -> Bool {
     bedrockStructuredOutputSupport(modelID).strict
 }
@@ -629,7 +635,7 @@ private func bedrockStructuredOutputSupport(_ modelID: String) -> (strict: Bool,
     let pattern = #"claude-[a-z]+-4-\d{1,2}(?=[-.:]|$)|claude-[a-z]+-\d+(?:-\d{1,2})?(?:-\d{8})?(?:-v\d+)?(?=[:.]|$)"#
     guard let range = modelID.range(of: pattern, options: .regularExpression) else { return (false, false) }
     let alias = String(modelID[range]).replacingOccurrences(of: #"-\d{8}(?:-v\d+)?$|-v\d+$"#, with: "", options: .regularExpression)
-    let native: Set<String> = ["claude-opus-4", "claude-sonnet-4", "claude-opus-4-1", "claude-opus-4-5", "claude-sonnet-4-5", "claude-opus-4-6", "claude-opus-5", "claude-sonnet-5", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+    let native: Set<String> = ["claude-opus-4", "claude-sonnet-4", "claude-opus-4-1", "claude-opus-4-5", "claude-sonnet-4-5", "claude-opus-4-6", "claude-opus-5", "claude-sonnet-5", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-6", "claude-sonnet-5-6"]
     return (native.contains(alias) || ["claude-haiku-4-5", "claude-sonnet-4-6"].contains(alias), native.contains(alias))
 }
 
@@ -716,7 +722,7 @@ func bedrockApplyReasoningConfig(
         warnings.append(AIWarning(type: "unsupported", feature: "reasoningConfig", message: "Bedrock reasoningConfig must be an object."))
     }
 
-    let type = reasoningConfig?["type"]?.stringValue
+    var type = reasoningConfig?["type"]?.stringValue
     let budgetTokens = reasoningConfig?["budgetTokens"]?.intValue
     let maxReasoningEffort = reasoningConfig?["maxReasoningEffort"]?.stringValue
     let display = reasoningConfig?["display"]?.stringValue
@@ -728,6 +734,13 @@ func bedrockApplyReasoningConfig(
     let openAIModelID = bedrockOpenAIModelID(modelID)
     let isOpenAIModel = openAIModelID != nil
     let isOpenAIGptOssModel = openAIModelID?.hasPrefix("openai.gpt-oss-") == true
+    let bindsThinking = isAnthropicModel && bedrockEnforcesStrictSchemas(modelID)
+    if isAnthropicModel && type == "enabled" && anthropicModelCapabilities(modelID).rejectsBudgetThinking {
+        warnings.append(AIWarning(type: "unsupported", feature: "providerOptions.amazonBedrock.reasoningConfig",
+            message: "Budget-based thinking is not supported by \(modelID). Using adaptive thinking instead."))
+        type = "adaptive"
+    }
+    if bindsThinking && type == nil { type = "adaptive" }
     let isThinkingEnabled = type == "enabled" || type == "adaptive" || type == "between_tools"
     let isAnthropicThinkingEnabled = isAnthropicModel && isThinkingEnabled
     let thinkingBudget = type == "enabled" ? budgetTokens : nil
@@ -755,6 +768,11 @@ func bedrockApplyReasoningConfig(
             ]))
         } else if type == "adaptive" {
             var thinking: [String: JSONValue] = ["type": .string("adaptive")]
+            if bindsThinking {
+                let existing = providerOptions["additionalModelRequestFields"]?["thinking"]
+                thinking["block_binding"] = existing?["block_binding"] ?? ["prefix_mismatch_behavior": "drop_block"]
+                thinking["display"] = existing?["display"]
+            }
             if let display { thinking["display"] = .string(display) }
             setField("thinking", .object(thinking))
         } else if type == "disabled" || type == "between_tools" {
@@ -1110,7 +1128,11 @@ func bedrockToolResultContentPart(_ item: JSONValue, documentCounter: inout Bedr
             )),
             "source": .object(["bytes": .string(data)])
         ]
-        if bedrockDocumentCitationsEnabled(item["providerMetadata"]?.objectValue ?? item.objectValue ?? [:]) {
+        let metadata = item["providerMetadata"]?.objectValue ?? item["providerOptions"]?.objectValue ?? item.objectValue ?? [:]
+        if bedrockDocumentCitationsEnabled(metadata) {
+            if documentFormat == "txt", let bytes = Data(base64Encoded: data) {
+                document["source"] = ["text": .string(String(decoding: bytes, as: UTF8.self))]
+            }
             document["citations"] = .object(["enabled": .bool(true)])
         }
         return .object(["document": .object(document)])
@@ -1191,6 +1213,8 @@ func bedrockFinishReason(_ reason: String?, isJsonResponseFromTool: Bool = false
         return "content-filter"
     case "tool_use":
         return isJsonResponseFromTool ? "stop" : "tool-calls"
+    case "schema_enforcement_failed":
+        return "error"
     case nil:
         return nil
     default:

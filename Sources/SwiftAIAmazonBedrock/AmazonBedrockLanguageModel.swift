@@ -38,6 +38,7 @@ public final class AmazonBedrockLanguageModel: LanguageModel, @unchecked Sendabl
         var isJsonResponseFromTool = false
 
         for (index, block) in responseBlocks.enumerated() {
+            if raw["stopReason"] == "schema_enforcement_failed" && block["reasoningContent"] == nil { continue }
             let textParts: [String]
             if let rawText = block["text"]?.stringValue {
                 textParts = [rawText]
@@ -135,6 +136,7 @@ public final class AmazonBedrockLanguageModel: LanguageModel, @unchecked Sendabl
                         jsonResponseToolName: prepared.usesJsonResponseTool ? "json" : nil,
                         modelID: modelID,
                         extractJSONObjectText: prepared.usesJsonInstruction,
+                        deferToolCalls: prepared.deferToolCalls,
                         emit: { part in
                             continuation.yield(part)
                         }
@@ -299,9 +301,14 @@ public final class AmazonBedrockLanguageModel: LanguageModel, @unchecked Sendabl
             providerOptions["additionalModelRequestFields"] = .object(existing)
         }
         let userBetas = providerOptions["anthropicBeta"]?.arrayValue
-        if !preparedTools.betas.isEmpty || userBetas != nil {
+        let enforcesStrictSchemas = isAnthropicModel && bedrockEnforcesStrictSchemas(modelID)
+        var betas = preparedTools.betas
+        if enforcesStrictSchemas { betas.append("thinking-binding-controls-2026-08-01") }
+        if !betas.isEmpty || userBetas != nil {
             var existing = providerOptions["additionalModelRequestFields"]?.objectValue ?? [:]
-            existing["anthropic_beta"] = .array((userBetas ?? []) + preparedTools.betas.map(JSONValue.string))
+            var merged = userBetas ?? existing["anthropic_beta"]?.arrayValue ?? []
+            for beta in betas where !merged.contains(.string(beta)) { merged.append(.string(beta)) }
+            existing["anthropic_beta"] = .array(merged)
             providerOptions["additionalModelRequestFields"] = .object(existing)
         }
 
@@ -375,6 +382,7 @@ public final class AmazonBedrockLanguageModel: LanguageModel, @unchecked Sendabl
             enableDocumentCitations: enableDocumentCitations
         )
 
+        warnings += converted.warnings
         var body: [String: JSONValue] = ["messages": .array(converted.messages)]
         if !converted.system.isEmpty { body["system"] = .array(converted.system) }
         if let additionalModelRequestFields = providerOptions["additionalModelRequestFields"] {
@@ -401,7 +409,8 @@ public final class AmazonBedrockLanguageModel: LanguageModel, @unchecked Sendabl
             body: .object(body),
             warnings: warnings,
             usesJsonResponseTool: usesJsonResponseTool,
-            usesJsonInstruction: usesJsonInstruction
+            usesJsonInstruction: usesJsonInstruction,
+            deferToolCalls: enforcesStrictSchemas && (useNativeStructuredOutput || effectiveTools.values.contains { $0["strict"] == true })
         )
     }
 }
@@ -439,6 +448,7 @@ func bedrockJSONResponseTool(schema: JSONValue) -> JSONValue {
 struct BedrockConvertedMessages {
     var system: [JSONValue]
     var messages: [JSONValue]
+    var warnings: [AIWarning] = []
 }
 
 /// Port of upstream `convertToAmazonBedrockChatMessages`: consecutive user and
@@ -467,6 +477,7 @@ func bedrockConvertMessages(
 
     var system: [JSONValue] = []
     var messages: [JSONValue] = []
+    var warnings: [AIWarning] = []
     var documentNames = BedrockDocumentNames()
 
     for (blockIndex, block) in blocks.enumerated() {
@@ -633,6 +644,10 @@ func bedrockConvertMessages(
                                 "content": .array(try bedrockToolResultContent(result, documentCounter: &documentNames))
                             ])
                         ]))
+                    case let .custom(value, _):
+                        let kind = value["kind"]?.stringValue ?? value["type"]?.stringValue ?? "unknown"
+                        warnings.append(AIWarning(type: "unsupported", feature: "custom content part '\(kind)'",
+                            message: "Amazon Bedrock cannot replay custom content of kind '\(kind)'. It was removed from the assistant message."))
                     default:
                         break
                     }
@@ -660,7 +675,7 @@ func bedrockConvertMessages(
         }
     }
 
-    return BedrockConvertedMessages(system: system, messages: messages)
+    return BedrockConvertedMessages(system: system, messages: messages, warnings: warnings)
 }
 
 /// A trailing assistant tool result and the following user content must share
@@ -735,6 +750,9 @@ private func bedrockFileBlock(
         "source": .object(["bytes": .string(data.base64EncodedString())])
     ]
     if enableDocumentCitations || bedrockDocumentCitationsEnabled(providerMetadata) {
+        if documentFormat == "txt" {
+            document["source"] = ["text": .string(String(decoding: data, as: UTF8.self))]
+        }
         document["citations"] = .object(["enabled": .bool(true)])
     }
     return .object(["document": .object(document)])
@@ -745,6 +763,7 @@ struct BedrockPreparedConverseCall {
     var warnings: [AIWarning]
     var usesJsonResponseTool: Bool
     var usesJsonInstruction: Bool
+    var deferToolCalls: Bool
 }
 
 func bedrockToolArguments(_ arguments: String) -> JSONValue {
